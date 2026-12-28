@@ -1,18 +1,11 @@
-<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
-<title>Real-time Chat</title><style>body{font-family:system-ui;max-width:720px;margin:20px auto;padding:0 12px}#msgs{border:1px solid #ccc;height:50vh;overflow:auto;padding:10px;border-radius:8px}input,button{padding:10px;margin:4px 0}</style></head>
-<body><h1>💬 Real-time Chat</h1><p>Rooms, presence and typing indicators with Socket.IO.</p>
-<input id='name' placeholder='Your name'> <input id='room' placeholder='Room' value='general'> <button id='join'>Join</button>
-<p id='presence'></p><div id='msgs'></div><p id='typing'></p>
-<input id='text' placeholder='Message' style='width:75%'> <button id='send'>Send</button>
-<script src='/socket.io/socket.io.js'></script><script>
-const socket = io(); const msgs = document.getElementById('msgs');
-function add(t){ const d=document.createElement('div'); d.textContent=t; msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight; }
-document.getElementById('join').onclick=()=>socket.emit('join',{name:document.getElementById('name').value,room:document.getElementById('room').value});
-document.getElementById('send').onclick=()=>{const i=document.getElementById('text');socket.emit('message',i.value);i.value='';};
+<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Real-time Chat</title><style>body{font-family:system-ui;max-width:760px;margin:40px auto;padding:20px;background:#0d1117;color:#e6edf3}input,button{padding:10px;margin:4px;border-radius:8px}button{background:#2f81f7;color:#fff;border:0;cursor:pointer}#msgs{border:1px solid #333;min-height:300px;padding:12px;margin:12px 0}</style></head><body><h1>💬 Real-time Chat</h1><p>Rooms, presence, typing indicators, JWT login and optional MongoDB message persistence.</p><section><input id='email' placeholder='Email'><input id='password' type='password' placeholder='Password (8+) '><button id='login'>Log in</button><button id='register'>Register</button><span id='authmsg'></span></section><hr><input id='name' placeholder='Your name (guest)'><input id='room' placeholder='Room' value='general'><button id='join'>Join</button><p id='presence'></p><div id='msgs'></div><p id='typing'></p><input id='text' placeholder='Message' style='width:70%'><button id='send'>Send</button><script src='/socket.io/socket.io.js'></script><script>
+let socket; const msgs=document.getElementById('msgs');
+function add(t){const d=document.createElement('div');d.textContent=t;msgs.appendChild(d);}
+function connect(){const token=localStorage.getItem('chat-token')||'';socket=io({auth:{token}});socket.on('history',h=>h.forEach(m=>add(m.name+': '+m.text)));socket.on('message',m=>add(m.name+': '+m.text));socket.on('system',add);socket.on('presence',u=>document.getElementById('presence').textContent='Online: '+u.join(', '));let timer;socket.on('typing',n=>{document.getElementById('typing').textContent=n+' is typing…';clearTimeout(timer);timer=setTimeout(()=>document.getElementById('typing').textContent='',1500);});}
+connect();
+async function auth(mode){const r=await fetch('/api/auth/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,password:password.value})});const d=await r.json();if(!r.ok){authmsg.textContent=d.error;return;}localStorage.setItem('chat-token',d.token);authmsg.textContent='Signed in as '+d.email+' ('+(d.storage||'mongodb')+')';socket.disconnect();connect();}
+document.getElementById('login').onclick=()=>auth('login');document.getElementById('register').onclick=()=>auth('register');
+document.getElementById('join').onclick=()=>socket.emit('join',{name:name.value,room:room.value});
+document.getElementById('send').onclick=()=>{socket.emit('message',text.value);text.value='';};
 document.getElementById('text').oninput=()=>socket.emit('typing');
-socket.on('history',h=>h.forEach(m=>add(m.name+': '+m.text)));
-socket.on('message',m=>add(m.name+': '+m.text));
-socket.on('system',add);
-socket.on('presence',u=>document.getElementById('presence').textContent='Online: '+u.join(', '));
-let timer; socket.on('typing',n=>{document.getElementById('typing').textContent=n+' is typing...';clearTimeout(timer);timer=setTimeout(()=>document.getElementById('typing').textContent='',1500);});
 </script></body></html>
