@@ -1,0 +1,21 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { io: client } = require('socket.io-client');
+const { server } = require('../server');
+test('two clients exchange messages in a room', async () => {
+  await new Promise(r => server.listen(0, r));
+  const port = server.address().port;
+  const a = client('http://localhost:' + port);
+  const b = client('http://localhost:' + port);
+  await Promise.all([a, b].map(s => new Promise(r => s.on('connect', r))));
+  a.emit('join', { name: 'Asha', room: 'test' });
+  b.emit('join', { name: 'Ravi', room: 'test' });
+  const received = new Promise(r => b.on('message', r));
+  await new Promise(r => setTimeout(r, 100));
+  a.emit('message', 'hello room');
+  const msg = await received;
+  assert.strictEqual(msg.name, 'Asha');
+  assert.strictEqual(msg.text, 'hello room');
+  a.close(); b.close();
+  await new Promise(r => server.close(r));
+});
