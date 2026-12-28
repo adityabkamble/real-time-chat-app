@@ -16,3 +16,5 @@ render.yaml is included for Render free web service (npm install / npm start).
 History and presence are in-memory: they reset on restart and do not
 scale across multiple server instances. No accounts/authentication;
 names are self-chosen. Add Redis adapter + a database for production.
+## Screenshot
+![Live app](https://image.thum.io/get/width/900/https://real-time-chat-app-cl1i.onrender.com/)
